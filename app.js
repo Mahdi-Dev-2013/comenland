@@ -267,6 +267,15 @@ document.getElementById("onboardingForm").addEventListener("submit", async (e) =
     .single();
 
   if (existing) {
+    if (existing.is_admin) {
+      const pin = prompt("👑 Enter Mahdi Creator PIN:");
+      if (!pin) return;
+      const { data: ok } = await sb.rpc("verify_mahdi_admin", { pin_input: pin });
+      if (!ok) {
+        showToast("Wrong Admin PIN!", "error");
+        return;
+      }
+    }
     currentPlayer = existing;
   } else {
     const displayName = `~${rawName.replace(/^~+/, "")}`;
@@ -731,8 +740,20 @@ document.getElementById("promoForm").addEventListener("submit", async (e) => {
 });
 
 // --- 7. MAHDI ADMIN CONTROLS ---
-document.getElementById("btnOpenAdmin").addEventListener("click", () => {
-  if (currentPlayer?.is_admin) openModal("adminModal");
+let adminPinVerified = false;
+document.getElementById("btnOpenAdmin").addEventListener("click", async () => {
+  if (!currentPlayer?.is_admin) return;
+  if (!adminPinVerified) {
+    const pin = prompt("👑 Verify Mahdi Admin PIN:");
+    if (!pin) return;
+    const { data: ok } = await sb.rpc("verify_mahdi_admin", { pin_input: pin });
+    if (!ok) {
+      showToast("Wrong Admin PIN!", "error");
+      return;
+    }
+    adminPinVerified = true;
+  }
+  openModal("adminModal");
 });
 
 document.getElementById("btnGenCode").addEventListener("click", async () => {
