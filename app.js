@@ -41,10 +41,12 @@ function formatHandle(raw, platform) {
 
 function getSocialUrl(platform, handle) {
   const clean = handle.replace(/^@/, "");
-  return platform === "instagram"
-    ? `https://instagram.com{clean}`
-    : `https://youtube.com{clean}`;
+  if (platform === "instagram") {
+    return "https://instagram.com/" + clean;
+  }
+  return "https://youtube.com/@" + clean;
 }
+
 
 function formatTimeLeft(expiresAt) {
   if (!expiresAt) return "";
