@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comenland — Circle in a Box Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Supabase JS Client v2 (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></script>
+</head>
+<body>
+  <!-- TOP HUD BAR -->
+  <header class="hud-bar">
+    <div class="hud-brand">
+      <span class="brand-logo">▣ COMENLAND</span>
+      <span class="brand-sub">by Circle in a Box Studio</span>
+    </div>
+
+    <div class="hud-stats">
+      <div class="hud-pill" id="hudPlayerBadge">~Guest</div>
+      <div class="hud-pill cbx-pill">
+        <span id="hudBalance">0</span> CBX
+      </div>
+      <div class="hud-pill slot-pill hidden" id="hudStarterSlot" title="1 Free Starter Plot">
+        🎁 1 Starter Slot
+      </div>
+      <div class="hud-pill slot-pill hidden" id="hudMiddleSlot" title="1 Free Middle-Ring Plot">
+        ⭐ 1 Middle Slot
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn btn-reward" id="btnFreeReward" title="Open YouTube & Claim +500 CBX + 1 Free Middle Slot">
+        ▶ FREE REWARD (+500 CBX)
+      </button>
+      <button class="btn btn-promo" id="btnOpenPromo">
+        🎟️ Redeem Code
+      </button>
+      <button class="btn btn-market" id="btnOpenMarket" title="Shortcut: Alt + M">
+        🏪 Market [Alt+M]
+      </button>
+      <button class="btn btn-admin hidden" id="btnOpenAdmin">
+        👑 Admin Panel
+      </button>
+    </div>
+  </header>
+
+  <!-- ZONE LEGEND & LIVE WORLD TICKER -->
+  <div class="sub-bar">
+    <div class="zone-legend">
+      <span class="legend-item"><i class="dot corner"></i> Corner (4): 50 CBX</span>
+      <span class="legend-item"><i class="dot outer"></i> Outer (76): 100 CBX</span>
+      <span class="legend-item"><i class="dot middle"></i> Middle (48): 250 CBX</span>
+      <span class="legend-item"><i class="dot center"></i> Center Core (16): 500 CBX</span>
+    </div>
+    <div class="live-ticker" id="liveTicker">
+      🌐 Connecting to Comenland live world...
+    </div>
+  </div>
+
+  <!-- MAIN 12x12 LAND GRID -->
+  <main class="map-viewport">
+    <div class="land-grid" id="landGrid" aria-label="12 by 12 Comenland Grid"></div>
+  </main>
+
+  <!-- 1. ONBOARDING MODAL ("Let Us Know About U") -->
+  <div class="modal-backdrop" id="onboardingModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Let Us Know About U</h2>
+        <p class="muted">Welcome to Comenland — real-time social land by Mahdi</p>
+      </div>
+      <form id="onboardingForm" class="modal-body">
+        <label class="field-label" for="inputPlayerName">
+          1. What is your name? <span class="muted">(not the handle)</span>
+        </label>
+        <input
+          type="text"
+          id="inputPlayerName"
+          placeholder="e.g. NewUser123"
+          maxlength="20"
+          required
+          autocomplete="off"
+        />
+
+        <div class="toggle-group">
+          <span>2. Are you subscribed? <small class="accent">(YES = 1 Free Starter Slot)</small></span>
+          <div class="radio-row">
+            <label class="radio-btn">
+              <input type="radio" name="isSubscribed" value="yes" required /> YES
+            </label>
+            <label class="radio-btn">
+              <input type="radio" name="isSubscribed" value="no" /> NO
+            </label>
+          </div>
+        </div>
+
+        <div class="toggle-group">
+          <span>3. Do you see my videos? <small class="accent">(YES = +250 CBX Free)</small></span>
+          <div class="radio-row">
+            <label class="radio-btn">
+              <input type="radio" name="seesVideos" value="yes" required /> YES
+            </label>
+            <label class="radio-btn">
+              <input type="radio" name="seesVideos" value="no" /> NO
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">ADMIT</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. CREATE / CLAIM AD MODAL -->
+  <div class="modal-backdrop hidden" id="createAdModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="adModalTitle">Publish Your Ad Live</h2>
+        <button class="close-btn" data-close="createAdModal">&times;</button>
+      </div>
+      <form id="createAdForm" class="modal-body">
+        <p class="plot-summary" id="adPlotSummary">Select a plot or auto-assign your free slot</p>
+
+        <label class="field-label">Select Platform (Strict Handle-Only Rule)</label>
+        <div class="platform-tabs">
+          <label class="plat-option">
+            <input type="radio" name="adPlatform" value="youtube" checked />
+            <span>YouTube (Preserves Case)</span>
+          </label>
+          <label class="plat-option">
+            <input type="radio" name="adPlatform" value="instagram" />
+            <span>Instagram (Auto Lowercase)</span>
+          </label>
+        </div>
+
+        <label class="field-label" for="inputAdHandle">Your @Handle</label>
+        <input
+          type="text"
+          id="inputAdHandle"
+          placeholder="@YourHandle"
+          maxlength="32"
+          required
+          autocomplete="off"
+        />
+        <small class="hint-text" id="handlePreview">Preview: @YourHandle &rarr; https://youtube.com</small>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="createAdModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnPublishAd">Publish Live (24 Days)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. PLOT INSPECTOR & RESALE MODAL -->
+  <div class="modal-backdrop hidden" id="plotInfoModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="infoPlotTitle">Plot #0</h2>
+        <button class="close-btn" data-close="plotInfoModal">&times;</button>
+      </div>
+      <div class="modal-body" id="plotInfoBody"></div>
+    </div>
+  </div>
+
+  <!-- 4. CREATOR MARKETPLACE MODAL (Alt + M) -->
+  <div class="modal-backdrop hidden" id="marketModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2>🏪 Creator Marketplace</h2>
+          <p class="muted">Resale rule: Buying any listed plot immediately resets its timer to a fresh 24h!</p>
+        </div>
+        <button class="close-btn" data-close="marketModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="marketList" class="market-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. TOP-10 PROMO CODE MODAL -->
+  <div class="modal-backdrop hidden" id="promoModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🎟️ Redeem Top-10 Comment Code</h2>
+        <button class="close-btn" data-close="promoModal">&times;</button>
+      </div>
+      <form id="promoForm" class="modal-body">
+        <p class="muted">Enter a single-use code from Mahdi's pinned YouTube comment reply for +250 CBX.</p>
+        <input
+          type="text"
+          id="inputPromoCode"
+          placeholder="MAHDI-TOP10-XXX"
+          required
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-primary btn-full">Redeem +250 CBX</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. MAHDI ADMIN PANEL MODAL -->
+  <div class="modal-backdrop hidden" id="adminModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>👑 Mahdi Creator Control Panel</h2>
+        <button class="close-btn" data-close="adminModal">&times;</button>
+      </div>
+      <div class="modal-body admin-grid">
+        <!-- Generate Top-10 Code -->
+        <div class="admin-box">
+          <h3>1. Generate Top-10 Comment Code</h3>
+          <p class="muted">Creates a single-use +250 CBX code.</p>
+          <button type="button" class="btn btn-primary" id="btnGenCode">Generate Code</button>
+          <div class="code-output" id="generatedCodeBox">Click generate...</div>
+        </div>
+
+        <!-- Gift CBX -->
+        <div class="admin-box">
+          <h3>2. Gift Comenbux (CBX)</h3>
+          <form id="adminGiftForm">
+            <input type="text" id="giftTargetUser" placeholder="Username (e.g. NewUser123)" required />
+            <input type="number" id="giftAmount" placeholder="Amount (e.g. 500)" min="1" required />
+            <button type="submit" class="btn btn-reward btn-full">Send CBX + Announce</button>
+          </form>
+        </div>
+
+        <!-- Moderation: Kick / Ban -->
+        <div class="admin-box">
+          <h3>3. Moderation (Kick 24h / Ban)</h3>
+          <form id="adminModForm">
+            <input type="text" id="modTargetUser" placeholder="Username (e.g. Abuser1)" required />
+            <div class="btn-row">
+              <button type="button" class="btn btn-warn" id="btnKickUser">Kick (24h)</button>
+              <button type="button" class="btn btn-danger" id="btnBanUser">Permanent Ban</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
